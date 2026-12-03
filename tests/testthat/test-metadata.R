@@ -58,3 +58,32 @@ test_that("parameters are the expected names", {
       "studyAreaName")
   )
 })
+
+test_that("parameters have the expected classes and defaults", {
+  md <- SpaDES.core::moduleMetadata(module = moduleName, path = modulePath)
+  p <- md$parameters
+  classes <- stats::setNames(vapply(p$paramClass, paste, "", collapse = "/"), p$paramName)
+  expect_identical(
+    classes[order(names(classes))],
+    c(`.plotInitialTime` = "numeric",
+      `.plotInterval` = "numeric",
+      `.plots` = "character",
+      `.saveInitialTime` = "numeric",
+      `.saveInterval` = "numeric",
+      `.useCache` = "logical",
+      `bufferDist` = "numeric",
+      `ecoregions4studyArea` = "integer",
+      `studyAreaName` = "character")
+  )
+
+  default <- function(name) p$default[[match(name, p$paramName)]]
+  expect_true(is.na(default(".plotInitialTime")))
+  expect_true(is.na(default(".plotInterval")))
+  expect_identical(default(".plots"), c("screen", "png"))
+  expect_true(is.na(default(".saveInitialTime")))
+  expect_true(is.na(default(".saveInterval")))
+  expect_identical(default(".useCache"), FALSE)
+  expect_identical(default("bufferDist"), 20000)
+  expect_identical(default("ecoregions4studyArea"), c(112, 120, 122, 124, 126))
+  expect_identical(default("studyAreaName"), "ABSK_9.2")
+})
