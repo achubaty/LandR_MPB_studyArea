@@ -10,7 +10,7 @@ editor_options:
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, results = "hold")
+knitr::opts_chunk$set(echo = TRUE, eval = FALSE, results = "hold")
 ```
 
 # Overview
@@ -31,7 +31,7 @@ For help writing in R Markdown, see https://rmarkdown.rstudio.com/.
 ```{r module_usage}
 library(SpaDES.core)
 
-setPaths(modulePath = file.path("~/GitHub"))
+setPaths(modulePath = file.path(".."))
 getPaths() # shows where the 4 relevant paths are
 
 times <- list(start = 0, end = 1)
@@ -56,8 +56,8 @@ mySimOut <- spades(mySim)
 
 Provide a summary of user-visible parameters.
 
-```{r moduleParams, echo = FALSE}
-df_params <- moduleParams("LandR_MPB_studyArea", "~/GitHub")
+```{r moduleParams, echo = FALSE, eval = TRUE}
+df_params <- SpaDES.core::moduleParams("LandR_MPB_studyArea", "..")
 knitr::kable(df_params)
 ```
 
@@ -78,10 +78,10 @@ Write what is saved.
 ## Input data
 
 How to obtain input data, and a description of the data required by the module.
-If `sourceURL` is specified, `downloadData("LandR_MPB_studyArea", "~/GitHub")` may be sufficient.
+If `sourceURL` is specified, `downloadData("LandR_MPB_studyArea", "..")` may be sufficient.
 
-```{r moduleInputs, echo = FALSE}
-df_inputs <- moduleInputs("LandR_MPB_studyArea", "~/GitHub")
+```{r moduleInputs, echo = FALSE, eval = TRUE}
+df_inputs <- SpaDES.core::moduleInputs("LandR_MPB_studyArea", "..")
 knitr::kable(df_inputs)
 ```
 
@@ -89,8 +89,8 @@ knitr::kable(df_inputs)
 
 Description of the module outputs.
 
-```{r moduleOutputs, echo = FALSE}
-df_outputs <- moduleOutputs("LandR_MPB_studyArea", "~/GitHub")
+```{r moduleOutputs, echo = FALSE, eval = TRUE}
+df_outputs <- SpaDES.core::moduleOutputs("LandR_MPB_studyArea", "..")
 knitr::kable(df_outputs)
 ```
 
