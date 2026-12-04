@@ -225,7 +225,12 @@ InitStudyAreaRTM <- function(sim) {
     st_union()
   studyArea <- st_buffer(studyAreaReporting, P(sim)$bufferDist)
 
-  if (is.null(Par$useKevan)) {
+  ## a rasterToMatch supplied by the user sets the study area, crs, resolution and alignment
+  rtmSupplied <- sim$rasterToMatch
+  if (!is.null(rtmSupplied)) {
+    sim$studyArea <- sf::st_as_sf(terra::as.polygons(terra::ext(rtmSupplied), crs = terra::crs(rtmSupplied)))
+    sim$studyAreaReporting <- sim$studyArea
+  } else if (is.null(Par$useKevan)) {
     sim$studyArea <- postProcess(sim$studyAreaLRG, projectTo = sim$absk)
     sim$studyAreaReporting <- sim$studyArea
   } else {
@@ -255,6 +260,7 @@ InitStudyAreaRTM <- function(sim) {
   sim$rasterToMatch <- Cache(LandR::prepInputsLCC,
                              year = 2005,
                              studyArea = sim$studyArea,
+                             rasterToMatch = rtmSupplied,
                              destinationPath = dPath,
                              useCache = any(nzchar(P(sim)$.useCache)),
                              writeTo = NULL)
@@ -262,6 +268,7 @@ InitStudyAreaRTM <- function(sim) {
   sim$rasterToMatchLarge <- Cache(LandR::prepInputsLCC,
                                   year = 2005,
                                   studyArea = sim$studyAreaLarge,
+                                  rasterToMatch = rtmSupplied,
                                   destinationPath = dPath,
                                   useCache = any(nzchar(P(sim)$.useCache)),
                                   writeTo = NULL)
@@ -269,6 +276,7 @@ InitStudyAreaRTM <- function(sim) {
   sim$rasterToMatchReporting <- Cache(LandR::prepInputsLCC,
                                       year = 2005,
                                       studyArea = sim$studyAreaReporting,
+                                      rasterToMatch = rtmSupplied,
                                       destinationPath = dPath,
                                       useCache = any(nzchar(P(sim)$.useCache)),
                                       writeTo = NULL)
@@ -294,7 +302,8 @@ InitStudyAreaLCC <- function(sim) {
   allClasses <- 1:39
 
   ## LANDCOVER MAPS (LCC2005)
-  LCC2005 <- prepInputsLCC(year = 2005, studyArea = sim$studyAreaLarge, destinationPath = dPath)
+  LCC2005 <- prepInputsLCC(year = 2005, studyArea = sim$studyAreaLarge, rasterToMatch = sim$rasterToMatchLarge,
+                           destinationPath = dPath)
 
   uniqueLCCclasses <- na.omit(unique(LCC2005[]))
 
