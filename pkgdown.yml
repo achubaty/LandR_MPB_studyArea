@@ -1,0 +1,6 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  LandR_MPB_studyArea: LandR_MPB_studyArea.html
+last_built: 2026-12-17T15:32Z
