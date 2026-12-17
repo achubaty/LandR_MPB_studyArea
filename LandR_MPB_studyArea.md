@@ -1,5 +1,5 @@
 ---
-title: "MPB_SK_studyArea"
+title: "LandR_MPB_studyArea"
 author: "achubaty"
 date: "20 April 2021"
 output: 
@@ -27,145 +27,28 @@ For help writing in R Markdown, see https://rmarkdown.rstudio.com/.
 # Usage
 
 
-```r
+``` r
 library(SpaDES.core)
-```
 
-```
-## Loading required package: quickPlot
-```
-
-```
-## Loading required package: reproducible
-```
-
-```
-## 
-## Attaching package: 'SpaDES.core'
-```
-
-```
-## The following objects are masked from 'package:stats':
-## 
-##     end, start
-```
-
-```
-## The following object is masked from 'package:utils':
-## 
-##     citation
-```
-
-```r
-setPaths(modulePath = file.path("/home/achubaty/Documents/GitHub"))
-```
-
-```
-## Setting:
-##   options(
-##     spades.modulePath = '/home/achubaty/Documents/GitHub'
-##   )
-```
-
-```
-## Paths set to:
-##   options(
-##     rasterTmpDir = '/tmp/RtmpGV5rUw/raster'
-##     reproducible.cachePath = '/tmp/RtmpGV5rUw/Require/cache'
-##     spades.inputPath = '/tmp/RtmptIFHCb/SpaDES/inputs'
-##     spades.outputPath = '/tmp/RtmptIFHCb/SpaDES/outputs'
-##     spades.modulePath = '/home/achubaty/Documents/GitHub'
-##   )
-```
-
-```r
+setPaths(modulePath = file.path(".."))
 getPaths() # shows where the 4 relevant paths are
 
-times <- list(start = 0, end = 10)
+times <- list(start = 0, end = 1)
 
 parameters <- list(
-  #.progress = list(type = "text", interval = 1), # for a progress bar
-  ## If there are further modules, each can have its own set of parameters:
-  #module1 = list(param1 = value1, param2 = value2),
-  #module2 = list(param1 = value1, param2 = value2)
+  LandR_MPB_studyArea = list(
+    .plotInitialTime = 1
+  )
 )
-modules <- list("MPB_SK_studyArea")
+modules <- list("LandR_MPB_studyArea")
 objects <- list()
 inputs <- list()
 outputs <- list()
 
 mySim <- simInit(times = times, params = parameters, modules = modules,
                  objects = objects)
-```
 
-```
-## Setting:
-##   options(
-##     rasterTmpDir = '/tmp/RtmpGV5rUw/raster'
-##     reproducible.cachePath = '/tmp/RtmpGV5rUw/Require/cache'
-##     spades.inputPath = '/tmp/RtmptIFHCb/SpaDES/inputs'
-##     spades.outputPath = '/tmp/RtmptIFHCb/SpaDES/outputs'
-##     spades.modulePath = '/home/achubaty/Documents/GitHub'
-##   )
-```
-
-```
-## MPB_SK_studyArea: module code appears clean
-```
-
-```
-## Apr20 10:25:13 simInit: MPB_SK Running .inputObjects for MPB_SK_studyArea
-```
-
-```
-## Apr20 10:25:13 simInit: MPB_SK MPB_SK_studyArea: using dataPath '/home/achubaty/Documents/GitHub/MPB_SK_studyArea/data'.
-```
-
-```r
 mySimOut <- spades(mySim)
-```
-
-```
-## Apr20 10:25:13 chckpn total elpsd: 0.0018 secs | 0 checkpoint init 0
-```
-
-```
-## Apr20 10:25:13 save   total elpsd: 0.0038 secs | 0 save init 0
-```
-
-```
-## Apr20 10:25:13 prgrss total elpsd: 0.0053 secs | 0 progress init 0
-```
-
-```
-## Apr20 10:25:13 load   total elpsd: 0.0067 secs | 0 load init 0
-```
-
-```
-## Apr20 10:25:13 MPB_SK total elpsd: 0.008 secs | 0 MPB_SK_studyArea init
-```
-
-```
-## simList saved in
-##  SpaDES.core:::.pkgEnv$.sim 
-## It will be deleted at next spades() call.
-```
-
-```
-## $cachePath
-## [1] "/tmp/RtmpGV5rUw/Require/cache"
-## 
-## $inputPath
-## [1] "/tmp/RtmptIFHCb/SpaDES/inputs"
-## 
-## $modulePath
-## [1] "/home/achubaty/Documents/GitHub"
-## 
-## $outputPath
-## [1] "/tmp/RtmptIFHCb/SpaDES/outputs"
-## 
-## $rasterPath
-## [1] "/tmp/RtmpGV5rUw/raster//"
 ```
 
 # Parameters
@@ -173,13 +56,17 @@ mySimOut <- spades(mySim)
 Provide a summary of user-visible parameters.
 
 
-|paramName        |paramClass |default |min |max |paramDesc                                                                                                                                                |
-|:----------------|:----------|:-------|:---|:---|:--------------------------------------------------------------------------------------------------------------------------------------------------------|
-|.plotInitialTime |numeric    |NA      |NA  |NA  |Describes the simulation time at which the first plot event should occur.                                                                                |
-|.plotInterval    |numeric    |NA      |NA  |NA  |Describes the simulation time interval between plot events.                                                                                              |
-|.saveInitialTime |numeric    |NA      |NA  |NA  |Describes the simulation time at which the first save event should occur.                                                                                |
-|.saveInterval    |numeric    |NA      |NA  |NA  |This describes the simulation time interval between save events.                                                                                         |
-|.useCache        |logical    |FALSE   |NA  |NA  |Should this entire module be run with caching activated? This is generally intended for data-type modules, where stochasticity and time are not relevant |
+|paramName            |paramClass |default      |min |max |paramDesc                                                                                                                                                |cacheKey |
+|:--------------------|:----------|:------------|:---|:---|:--------------------------------------------------------------------------------------------------------------------------------------------------------|:--------|
+|bufferDist           |numeric    |20000        |NA  |NA  |Distance (m) to buffer studyArea and rasterToMatch when creating 'Large' versions.                                                                       |TRUE     |
+|ecoregions4studyArea |integer    |112, 120.... |NA  |NA  |National ecoregion ids to include in `studyArea`; should align with ecoprovinces used in `studyAreaName`.                                                |TRUE     |
+|studyAreaName        |character  |ABSK_9.2     |NA  |NA  |Should include 'ABSK' to identify the provinces in the study area. May also include the ecoprovince ID in which to run the model.                        |TRUE     |
+|.plotInitialTime     |numeric    |NA           |NA  |NA  |Describes the simulation time at which the first plot event should occur.                                                                                |TRUE     |
+|.plotInterval        |numeric    |NA           |NA  |NA  |Describes the simulation time interval between plot events.                                                                                              |TRUE     |
+|.plots               |character  |screen, png  |NA  |NA  |Describes the simulation time interval between plot events.                                                                                              |TRUE     |
+|.saveInitialTime     |numeric    |NA           |NA  |NA  |Describes the simulation time at which the first save event should occur.                                                                                |TRUE     |
+|.saveInterval        |numeric    |NA           |NA  |NA  |This describes the simulation time interval between save events.                                                                                         |TRUE     |
+|.useCache            |logical    |FALSE        |NA  |NA  |Should this entire module be run with caching activated? This is generally intended for data-type modules, where stochasticity and time are not relevant |TRUE     |
 
 # Events
 
@@ -198,22 +85,54 @@ Write what is saved.
 ## Input data
 
 How to obtain input data, and a description of the data required by the module.
-If `sourceURL` is specified, `downloadData("MPB_SK_studyArea", "/home/achubaty/Documents/GitHub")` may be sufficient.
+If `sourceURL` is specified, `downloadData("LandR_MPB_studyArea", "~/GitHub")` may be sufficient.
 
 
-|objectName |objectClass |desc |sourceURL |
-|:----------|:-----------|:----|:---------|
-|NA         |NA          |NA   |NA        |
+|objectName    |objectClass |desc                                                                                                                                                      |sourceURL |
+|:-------------|:-----------|:---------------------------------------------------------------------------------------------------------------------------------------------------------|:---------|
+|rasterToMatch |SpatRaster  |Optional. If supplied, sets the study area (its extent), crs, resolution and alignment. Declared so that a cached init is not reused for a different one. |NA        |
+|studyAreaLRG  |SpatVector  |Optional. The study area when useKevan is NULL and no rasterToMatch is supplied.                                                                          |NA        |
+|targetCRS     |character   |Geospatial projection to use.                                                                                                                             |NA        |
 
 ## Output data
 
 Description of the module outputs.
 
 
-|objectName |objectClass |desc |
-|:----------|:-----------|:----|
-|NA         |NA          |NA   |
+|objectName             |objectClass              |desc                                                                                                                                                                                                      |
+|:----------------------|:------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|absk                   |sf                       |Alberta and Saskatchewan provincial boundaries                                                                                                                                                            |
+|fireSenseForestedLCC   |integer                  |vector of LCC classes considered to be forested by fireSense.                                                                                                                                             |
+|flammableRTM           |RasterLayer              |RTM without ice/rocks/urban/water. Flammable map with 0 and 1.                                                                                                                                            |
+|LCC                    |RasterLayer              |Land cover classification map, derived from national LCC 2005 product.                                                                                                                                    |
+|missingLCCgroup        |character                |the group in `nonForestLCCGroups` that describes forested pixels omitted by LandR                                                                                                                         |
+|nonflammableLCC        |integer                  |vector of LCC classes considered to be non-flammable                                                                                                                                                      |
+|nonForestLCCGroups     |list                     |named list of non-forested landcover groups for fireSense                                                                                                                                                 |
+|nontreeClasses         |integer                  |vector of LCC classes considered to be non-forested/treed.                                                                                                                                                |
+|nonTreePixels          |integer                  |pixel indices indicating non-treed pixels                                                                                                                                                                 |
+|rasterToMatch          |RasterLayer              |Raster to match, based on study area.                                                                                                                                                                     |
+|rasterToMatchLarge     |RasterLayer              |Raster to match (large) based on `studyAreaLarge.`                                                                                                                                                        |
+|rasterToMatchReporting |RasterLayer              |Raster to match based on `studyAreaReporting.`                                                                                                                                                            |
+|speciesTable           |data.table               |Species parameter table.                                                                                                                                                                                  |
+|sppColorVect           |character                |Species colour vector.                                                                                                                                                                                    |
+|sppEquiv               |data.table               |Species equivalency table.                                                                                                                                                                                |
+|sppEquivCol            |character                |name of column to use in `sppEquiv`.                                                                                                                                                                      |
+|standAgeMap            |RasterLayer              |Age (time since disturbance) map, derived from national kNN product.                                                                                                                                      |
+|standAgeMap2001        |RasterLayer              |raster of time since disurbance for year 2001.                                                                                                                                                            |
+|standAgeMap2011        |RasterLayer              |raster of time since disurbance for year 2011.                                                                                                                                                            |
+|studyArea              |SpatialPolygonsDataFrame |study area used for simulation (buffered to mitigate edge effects)                                                                                                                                        |
+|studyAreaLarge         |SpatialPolygonsDataFrame |study area used for module parameterization (buffered)                                                                                                                                                    |
+|studyAreaPSP           |SpatialPolygonsDataFrame |this area will be used to subset PSP plots before building the statistical model. Currently PSP datasets with repeat measures exist only for Saskatchewan, Alberta, Boreal British Columbia, and Ontario. |
+|studyAreaReporting     |SpatialPolygons          |Unbuffered study area used for reporting/post-processing.                                                                                                                                                 |
 
 # Links to other modules
 
-Describe any anticipated linkages to other modules.
+Part of the Mountain Pine Beetle Red Top Growth Model, which evaluates short-run potential for MPB establishment, eruption, and spread.
+
+- `mpbMassAttacksData`
+- `mpbClimateData`
+- `mpbPine`
+- `mpbRedTopSpread`
+
+Future linkages include the `LandR` Biomass suite of modules to simulate/forecast forest vegetation dynamics, and the `fireSense` wildfire simulation model.
+
