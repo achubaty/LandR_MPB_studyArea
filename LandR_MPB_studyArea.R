@@ -10,7 +10,7 @@ defineModule(sim, list(
     person("Ian", "Eddy", email = "ian.eddy@nrcan-rncan.gc.ca", role = "ctb")
   ),
   childModules = character(0),
-  version = list(LandR_MPB_studyArea = "0.0.2"),
+  version = list(LandR_MPB_studyArea = "0.0.3"),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   citation = list("citation.bib"),
@@ -18,8 +18,11 @@ defineModule(sim, list(
   reqdPkgs = list("archive", "geodata", "ggplot2", "ggspatial", "httr", "raster", "sf", "sp",
                   "PredictiveEcology/mpbutils (>= 0.1.2)",
                   "PredictiveEcology/reproducible@development (>= 1.2.8.9033)",
-                  "PredictiveEcology/LandR@development (>= 1.1.0.9020)"),
+                  "PredictiveEcology/LandR@development (>= 1.1.0.9020)",
+                  "PredictiveEcology/forestInputs@development"),
   parameters = rbind(
+    defineParameter("ageDataYear", "integer", 2010L, 1985L, 2025L,
+                    "Year of the SCANFI V2 stand age map (1985 to 2025, every 5 years)."),
     defineParameter("bufferDist", "numeric", 20000, NA, NA,
                     "Distance (m) to buffer studyArea and rasterToMatch when creating 'Large' versions."),
     defineParameter("ecoregions4studyArea", "integer", c(112, 120, 122, 124, 126), NA, NA,
@@ -69,9 +72,7 @@ defineModule(sim, list(
     createsOutput("sppColorVect", "character", desc = "Species colour vector."),
     createsOutput("sppEquiv", "data.table", desc = "Species equivalency table."),
     createsOutput("sppEquivCol", "character", desc = "name of column to use in `sppEquiv`."),
-    createsOutput("standAgeMap", "RasterLayer", desc = "Age (time since disturbance) map, derived from national kNN product."),
-    createsOutput("standAgeMap2001", "RasterLayer", desc = "raster of time since disurbance for year 2001."),
-    createsOutput("standAgeMap2011", "RasterLayer", desc = "raster of time since disurbance for year 2011."),
+    createsOutput("standAgeMap", "SpatRaster", desc = "Stand age (SCANFI V2) in `ageDataYear`, on rasterToMatchLarge."),
     createsOutput("studyArea", "SpatialPolygonsDataFrame",
                   "study area used for simulation (buffered to mitigate edge effects)"),
     createsOutput("studyAreaLarge", "SpatialPolygonsDataFrame",
@@ -108,7 +109,7 @@ doEvent.LandR_MPB_studyArea = function(sim, eventTime, eventType) {
       sim <- InitAge(sim)
 
       ## check that rasters all match
-      terra::compareGeom(sim$rasterToMatchLarge, sim$LCC, sim$standAgeMap2001, sim$standAgeMap2011)
+      terra::compareGeom(sim$rasterToMatchLarge, sim$LCC, sim$standAgeMap)
 
       # schedule future event(s)
       sim <- scheduleEvent(sim, P(sim)$.plotInitialTime, "LandR_MPB_studyArea", "plot", .last())
@@ -123,8 +124,7 @@ doEvent.LandR_MPB_studyArea = function(sim, eventTime, eventType) {
       Plot(sim$rasterToMatch)
       Plot(sim$rasterToMatchLarge)
 
-      Plot(sim$standAgeMap2001)
-      Plot(sim$standAgeMap2011)
+      Plot(sim$standAgeMap)
 
       Plot(sim$LCC)
       # ! ----- STOP EDITING ----- ! #
@@ -358,121 +358,18 @@ InitStudyAreaLCC <- function(sim) {
 }
 
 InitAge <- function(sim) {
-  # # ! ----- EDIT BELOW ----- ! #
-  cacheTags <- c(P(sim)$runName, currentModule(sim))
   dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
-  message(currentModule(sim), ": using dataPath\n '", dPath, "'.")
-
-  ## STAND AGE MAP (TIME SINCE DISTURBANCE)
-  standAgeMapURL <- paste0(
-    "http://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-    "canada-forests-attributes_attributs-forests-canada/2001-attributes_attributs-2001/",
-    "NFI_MODIS250m_2001_kNN_Structure_Stand_Age_v1.tif"
-  )
-  standAgeMapFileName <- basename(standAgeMapURL)
-
-  fireURL <- "https://cwfis.cfs.nrcan.gc.ca/downloads/nfdb/fire_poly/current_version/NFDB_poly.zip"
-
-  fireYear <-
-    prepInputsFireYear(earliestYear = 1950,
-                       url = fireURL,
-                       # prepInputsFireYear = LandR::prepInputsFireYear,
-                       destinationPath = dPath,
-                       studyArea = sim$studyAreaLarge,
-                       rasterToMatch = sim$rasterToMatchLarge) |>
-    Cache()
-  # fireYear <-
-  #   prepInputs(earliestYear = 1950,
-  #              url = fireURL,
-  #              fun = LandR::prepInputsFireYear,
-  #              # prepInputsFireYear = LandR::prepInputsFireYear,
-  #              destinationPath = dPath,
-  #              rasterToMatch = sim$rasterToMatchLarge,
-  #              studyArea = sim$studyAreaLarge) |>
-  #   Cache()
-
-  # fireYear <- postProcess(fireYear, rasterToMatch = sim$rasterToMatchLarge) ## needed cropping
-
+  ## SCANFI V2 stand age for P(sim)$ageDataYear, with NFDB fires up to that year (forestInputs)
   standAgeMap <- Cache(
-    LandR::prepInputsStandAgeMap,
-    ageURL = standAgeMapURL,
-    ageFun = "terra::rast",
+    forestInputs::prepInputsStandAgeMap,
     rasterToMatch = sim$rasterToMatchLarge,
-    studyArea = sim$studyAreaLarge,
+    dataSource = "SCANFI",
+    dataYear = P(sim)$ageDataYear,
     destinationPath = dPath,
-    startTime = 2010,
-    fireFun = "terra::vect",
-    fireURL = fireURL,
-    writeTo = .suffix("standAgeMap.tif", paste0("_", P(sim)$studyAreaName)),
     userTags = c("stable", currentModule(sim), P(sim)$studyAreaName)
   )
-
-  standAgeMap2001 <- Cache(
-    LandR::prepInputsStandAgeMap,
-    ageURL = standAgeMapURL,
-    rasterToMatch = sim$rasterToMatchLarge,
-    studyArea = sim$studyAreaLarge,
-    destinationPath = dPath,
-    startTime = 2001,
-    ageFun = "terra::rast",
-    fireFun = "terra::vect",
-    fireURL = fireURL,
-    writeTo = .suffix("standAgeMap_2001.tif", paste0("_", P(sim)$studyAreaName)),
-    userTags = c("stable", currentModule(sim), P(sim)$studyAreaName)
-  )
-
-  standAgeMap2011 <- Cache(
-    LandR::prepInputsStandAgeMap,
-    ageURL = paste0("https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-                    "canada-forests-attributes_attributs-forests-canada/",
-                    "2011-attributes_attributs-2011/",
-                    "NFI_MODIS250m_2011_kNN_Structure_Stand_Age_v1.tif"),
-    rasterToMatch = sim$rasterToMatchLarge,
-    studyArea = sim$studyAreaLarge,
-    destinationPath = dPath,
-    startTime = 2011,
-    ageFun = "terra::rast",
-    fireFun = "terra::vect",
-    fireURL = fireURL,
-    writeTo = .suffix("standAgeMap_2011.tif", paste0("_", P(sim)$studyAreaName)),
-    userTags = c("stable", currentModule(sim), P(sim)$studyAreaName)
-  )
-
-  ## stand age maps already adjusted within fire polygons using LandR::prepInputsStandAgeMap.
-  ## now, adjust pixels which are younger than oldest fires upward
-  earliestFireYear <- as.integer(reproducible::minFn(fireYear))
-
-  minNonDisturbedAge <- 2010L - earliestFireYear
-  toChange <- is.na(fireYear[]) & standAgeMap[] <= minNonDisturbedAge
-  standAgeMap[toChange] <- minNonDisturbedAge + 2L ## make it an even 40 years old instead of 39
-  imputedPixID <- unique(attr(standAgeMap, "imputedPixID"), which(toChange))
-
-  minNonDisturbedAge2001 <- 2001L - earliestFireYear
-  toChange2001 <- is.na(fireYear[]) & standAgeMap2001[] <= minNonDisturbedAge2001
-  standAgeMap2001[toChange2001] <- minNonDisturbedAge2001 + 2L ## make it an even 40 years old instead of 39
-  imputedPixID2001 <- unique(attr(standAgeMap2001, "imputedPixID"), which(toChange2001))
-
-  minNonDisturbedAge2011 <- 2011L - earliestFireYear
-  toChange2011 <- is.na(fireYear[]) & standAgeMap2011[] <= minNonDisturbedAge2011
-  standAgeMap2011[toChange2011] <- minNonDisturbedAge2011 + 2L ## make it an even 50 years old instead of 49
-  imputedPixID2011 <- unique(attr(standAgeMap2011, "imputedPixID"), which(toChange2011))
-
   sim$standAgeMap <- setValues(standAgeMap, asInteger(values(standAgeMap)))
-  attr(sim$standAgeMap, "imputedPixID") <- imputedPixID
-
-  isInt <- is.integer(terra::values(standAgeMap2001, mat  = FALSE))
-  if (!isInt)
-    standAgeMap2001 <- setValues(standAgeMap2001, as.integer(terra::values(standAgeMap2001, mat  = FALSE)))
-
-  sim$standAgeMap2001 <- standAgeMap2001
-  attr(sim$standAgeMap2001, "imputedPixID") <- imputedPixID2001
-
-  isInt <- is.integer(terra::values(standAgeMap2011, mat  = FALSE))
-  if (!isInt)
-    standAgeMap2011 <- setValues(standAgeMap2011, as.integer(terra::values(standAgeMap2011, mat  = FALSE)))
-
-  sim$standAgeMap2011 <- standAgeMap2011
-  attr(sim$standAgeMap2011, "imputedPixID") <- imputedPixID2011
+  attr(sim$standAgeMap, "imputedPixID") <- attr(standAgeMap, "imputedPixID")
 
   # ! ----- STOP EDITING ----- ! #
   return(invisible(sim))
