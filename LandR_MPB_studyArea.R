@@ -43,6 +43,13 @@ defineModule(sim, list(
                           "and time are not relevant"))
   ),
   inputObjects = bindrows(
+    expectsInput("rasterToMatch", "SpatRaster",
+                 desc = paste("Optional. If supplied, sets the study area (its extent), crs, resolution and",
+                              "alignment. Declared so that a cached init is not reused for a different one."),
+                 sourceURL = NA),
+    expectsInput("studyAreaLRG", "SpatVector",
+                 desc = "Optional. The study area when useKevan is NULL and no rasterToMatch is supplied.",
+                 sourceURL = NA),
     expectsInput("targetCRS", "character", desc = "Geospatial projection to use.", sourceURL = NA)
   ),
   outputObjects = bindrows(
