@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="index.html">LandR_MPB_studyArea</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.3</span>
       </span>
     </div>
 
@@ -83,84 +83,27 @@
 <h1 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h1>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://spades-core.predictiveecology.org/" class="external-link">SpaDES.core</a></span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Loading required package: quickPlot</span></span></code></pre>
-<pre><code><span><span class="co">## Loading required package: reproducible</span></span></code></pre>
-<pre><code><span><span class="co">##</span></span>
-<span><span class="co">## Attaching package: 'SpaDES.core'</span></span></code></pre>
-<pre><code><span><span class="co">## The following objects are masked from 'package:stats':</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">##     end, start</span></span></code></pre>
-<pre><code><span><span class="co">## The following object is masked from 'package:utils':</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">##     citation</span></span></code></pre>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://spades-core.predictiveecology.org/reference/setPaths.html" class="external-link">setPaths</a></span><span class="op">(</span>modulePath <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"/home/achubaty/Documents/GitHub"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Setting:</span></span>
-<span><span class="co">##   options(</span></span>
-<span><span class="co">##     spades.modulePath = '/home/achubaty/Documents/GitHub'</span></span>
-<span><span class="co">##   )</span></span></code></pre>
-<pre><code><span><span class="co">## Paths set to:</span></span>
-<span><span class="co">##   options(</span></span>
-<span><span class="co">##     rasterTmpDir = '/tmp/RtmpGV5rUw/raster'</span></span>
-<span><span class="co">##     reproducible.cachePath = '/tmp/RtmpGV5rUw/Require/cache'</span></span>
-<span><span class="co">##     spades.inputPath = '/tmp/RtmptIFHCb/SpaDES/inputs'</span></span>
-<span><span class="co">##     spades.outputPath = '/tmp/RtmptIFHCb/SpaDES/outputs'</span></span>
-<span><span class="co">##     spades.modulePath = '/home/achubaty/Documents/GitHub'</span></span>
-<span><span class="co">##   )</span></span></code></pre>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://spades-core.predictiveecology.org/reference/setPaths.html" class="external-link">getPaths</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># shows where the 4 relevant paths are</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://spades-core.predictiveecology.org/" class="external-link">SpaDES.core</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>start <span class="op">=</span> <span class="fl">0</span>, end <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://spades-core.predictiveecology.org/reference/setPaths.html" class="external-link">setPaths</a></span><span class="op">(</span>modulePath <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">".."</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://spades-core.predictiveecology.org/reference/setPaths.html" class="external-link">getPaths</a></span><span class="op">(</span><span class="op">)</span> <span class="co"># shows where the 4 relevant paths are</span></span>
+<span></span>
+<span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>start <span class="op">=</span> <span class="fl">0</span>, end <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">parameters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="co">#.progress = list(type = "text", interval = 1), # for a progress bar</span></span>
-<span>  <span class="co">## If there are further modules, each can have its own set of parameters:</span></span>
-<span>  <span class="co">#module1 = list(param1 = value1, param2 = value2),</span></span>
-<span>  <span class="co">#module2 = list(param1 = value1, param2 = value2)</span></span>
+<span>  LandR_MPB_studyArea <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    .plotInitialTime <span class="op">=</span> <span class="fl">1</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">modules</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"MPB_SK_studyArea"</span><span class="op">)</span></span>
+<span><span class="va">modules</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"LandR_MPB_studyArea"</span><span class="op">)</span></span>
 <span><span class="va">objects</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">inputs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">outputs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">mySim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://spades-core.predictiveecology.org/reference/simInit.html" class="external-link">simInit</a></span><span class="op">(</span>times <span class="op">=</span> <span class="va">times</span>, params <span class="op">=</span> <span class="va">parameters</span>, modules <span class="op">=</span> <span class="va">modules</span>,</span>
-<span>                 objects <span class="op">=</span> <span class="va">objects</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Setting:</span></span>
-<span><span class="co">##   options(</span></span>
-<span><span class="co">##     rasterTmpDir = '/tmp/RtmpGV5rUw/raster'</span></span>
-<span><span class="co">##     reproducible.cachePath = '/tmp/RtmpGV5rUw/Require/cache'</span></span>
-<span><span class="co">##     spades.inputPath = '/tmp/RtmptIFHCb/SpaDES/inputs'</span></span>
-<span><span class="co">##     spades.outputPath = '/tmp/RtmptIFHCb/SpaDES/outputs'</span></span>
-<span><span class="co">##     spades.modulePath = '/home/achubaty/Documents/GitHub'</span></span>
-<span><span class="co">##   )</span></span></code></pre>
-<pre><code><span><span class="co">## MPB_SK_studyArea: module code appears clean</span></span></code></pre>
-<pre><code><span><span class="co">## Apr20 10:25:13 simInit: MPB_SK Running .inputObjects for MPB_SK_studyArea</span></span></code></pre>
-<pre><code><span><span class="co">## Apr20 10:25:13 simInit: MPB_SK MPB_SK_studyArea: using dataPath '/home/achubaty/Documents/GitHub/MPB_SK_studyArea/data'.</span></span></code></pre>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">mySimOut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://spades-core.predictiveecology.org/reference/spades.html" class="external-link">spades</a></span><span class="op">(</span><span class="va">mySim</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## Apr20 10:25:13 chckpn total elpsd: 0.0018 secs | 0 checkpoint init 0</span></span></code></pre>
-<pre><code><span><span class="co">## Apr20 10:25:13 save   total elpsd: 0.0038 secs | 0 save init 0</span></span></code></pre>
-<pre><code><span><span class="co">## Apr20 10:25:13 prgrss total elpsd: 0.0053 secs | 0 progress init 0</span></span></code></pre>
-<pre><code><span><span class="co">## Apr20 10:25:13 load   total elpsd: 0.0067 secs | 0 load init 0</span></span></code></pre>
-<pre><code><span><span class="co">## Apr20 10:25:13 MPB_SK total elpsd: 0.008 secs | 0 MPB_SK_studyArea init</span></span></code></pre>
-<pre><code><span><span class="co">## simList saved in</span></span>
-<span><span class="co">##  SpaDES.core:::.pkgEnv$.sim</span></span>
-<span><span class="co">## It will be deleted at next spades() call.</span></span></code></pre>
-<pre><code><span><span class="co">## $cachePath</span></span>
-<span><span class="co">## [1] "/tmp/RtmpGV5rUw/Require/cache"</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## $inputPath</span></span>
-<span><span class="co">## [1] "/tmp/RtmptIFHCb/SpaDES/inputs"</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## $modulePath</span></span>
-<span><span class="co">## [1] "/home/achubaty/Documents/GitHub"</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## $outputPath</span></span>
-<span><span class="co">## [1] "/tmp/RtmptIFHCb/SpaDES/outputs"</span></span>
-<span><span class="co">##</span></span>
-<span><span class="co">## $rasterPath</span></span>
-<span><span class="co">## [1] "/tmp/RtmpGV5rUw/raster//"</span></span></code></pre>
+<span>                 objects <span class="op">=</span> <span class="va">objects</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">mySimOut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://spades-core.predictiveecology.org/reference/spades.html" class="external-link">spades</a></span><span class="op">(</span><span class="va">mySim</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level1">
 <h1 id="parameters">Parameters<a class="anchor" aria-label="anchor" href="#parameters"></a>
@@ -168,12 +111,13 @@
 <p>Provide a summary of user-visible parameters.</p>
 <table class="table">
 <colgroup>
-<col width="8%">
+<col width="9%">
 <col width="5%">
+<col width="6%">
+<col width="1%">
+<col width="1%">
+<col width="71%">
 <col width="4%">
-<col width="2%">
-<col width="2%">
-<col width="77%">
 </colgroup>
 <thead><tr>
 <th align="left">paramName</th>
@@ -182,8 +126,36 @@
 <th align="left">min</th>
 <th align="left">max</th>
 <th align="left">paramDesc</th>
+<th align="left">cacheKey</th>
 </tr></thead>
 <tbody>
+<tr>
+<td align="left">bufferDist</td>
+<td align="left">numeric</td>
+<td align="left">20000</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+<td align="left">Distance (m) to buffer studyArea and rasterToMatch when creating ‘Large’ versions.</td>
+<td align="left">TRUE</td>
+</tr>
+<tr>
+<td align="left">ecoregions4studyArea</td>
+<td align="left">integer</td>
+<td align="left">112, 120….</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+<td align="left">National ecoregion ids to include in <code>studyArea</code>; should align with ecoprovinces used in <code>studyAreaName</code>.</td>
+<td align="left">TRUE</td>
+</tr>
+<tr>
+<td align="left">studyAreaName</td>
+<td align="left">character</td>
+<td align="left">ABSK_9.2</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+<td align="left">Should include ‘ABSK’ to identify the provinces in the study area. May also include the ecoprovince ID in which to run the model.</td>
+<td align="left">TRUE</td>
+</tr>
 <tr>
 <td align="left">.plotInitialTime</td>
 <td align="left">numeric</td>
@@ -191,6 +163,7 @@
 <td align="left">NA</td>
 <td align="left">NA</td>
 <td align="left">Describes the simulation time at which the first plot event should occur.</td>
+<td align="left">TRUE</td>
 </tr>
 <tr>
 <td align="left">.plotInterval</td>
@@ -199,6 +172,16 @@
 <td align="left">NA</td>
 <td align="left">NA</td>
 <td align="left">Describes the simulation time interval between plot events.</td>
+<td align="left">TRUE</td>
+</tr>
+<tr>
+<td align="left">.plots</td>
+<td align="left">character</td>
+<td align="left">screen, png</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+<td align="left">Describes the simulation time interval between plot events.</td>
+<td align="left">TRUE</td>
 </tr>
 <tr>
 <td align="left">.saveInitialTime</td>
@@ -207,6 +190,7 @@
 <td align="left">NA</td>
 <td align="left">NA</td>
 <td align="left">Describes the simulation time at which the first save event should occur.</td>
+<td align="left">TRUE</td>
 </tr>
 <tr>
 <td align="left">.saveInterval</td>
@@ -215,6 +199,7 @@
 <td align="left">NA</td>
 <td align="left">NA</td>
 <td align="left">This describes the simulation time interval between save events.</td>
+<td align="left">TRUE</td>
 </tr>
 <tr>
 <td align="left">.useCache</td>
@@ -223,6 +208,7 @@
 <td align="left">NA</td>
 <td align="left">NA</td>
 <td align="left">Should this entire module be run with caching activated? This is generally intended for data-type modules, where stochasticity and time are not relevant</td>
+<td align="left">TRUE</td>
 </tr>
 </tbody>
 </table>
@@ -248,20 +234,40 @@
 <div class="section level2">
 <h2 id="input-data">Input data<a class="anchor" aria-label="anchor" href="#input-data"></a>
 </h2>
-<p>How to obtain input data, and a description of the data required by the module. If <code>sourceURL</code> is specified, <code>downloadData("MPB_SK_studyArea", "/home/achubaty/Documents/GitHub")</code> may be sufficient.</p>
+<p>How to obtain input data, and a description of the data required by the module. If <code>sourceURL</code> is specified, <code>downloadData("LandR_MPB_studyArea", "~/GitHub")</code> may be sufficient.</p>
 <table class="table">
+<colgroup>
+<col width="7%">
+<col width="6%">
+<col width="81%">
+<col width="5%">
+</colgroup>
 <thead><tr>
 <th align="left">objectName</th>
 <th align="left">objectClass</th>
 <th align="left">desc</th>
 <th align="left">sourceURL</th>
 </tr></thead>
-<tbody><tr>
+<tbody>
+<tr>
+<td align="left">rasterToMatch</td>
+<td align="left">SpatRaster</td>
+<td align="left">Optional. If supplied, sets the study area (its extent), crs, resolution and alignment. Declared so that a cached init is not reused for a different one.</td>
 <td align="left">NA</td>
+</tr>
+<tr>
+<td align="left">studyAreaLRG</td>
+<td align="left">SpatVector</td>
+<td align="left">Optional. The study area when useKevan is NULL and no rasterToMatch is supplied.</td>
 <td align="left">NA</td>
+</tr>
+<tr>
+<td align="left">targetCRS</td>
+<td align="left">character</td>
+<td align="left">Geospatial projection to use.</td>
 <td align="left">NA</td>
-<td align="left">NA</td>
-</tr></tbody>
+</tr>
+</tbody>
 </table>
 </div>
 <div class="section level2">
@@ -269,23 +275,149 @@
 </h2>
 <p>Description of the module outputs.</p>
 <table class="table">
+<colgroup>
+<col width="9%">
+<col width="10%">
+<col width="80%">
+</colgroup>
 <thead><tr>
 <th align="left">objectName</th>
 <th align="left">objectClass</th>
 <th align="left">desc</th>
 </tr></thead>
-<tbody><tr>
-<td align="left">NA</td>
-<td align="left">NA</td>
-<td align="left">NA</td>
-</tr></tbody>
+<tbody>
+<tr>
+<td align="left">absk</td>
+<td align="left">sf</td>
+<td align="left">Alberta and Saskatchewan provincial boundaries</td>
+</tr>
+<tr>
+<td align="left">fireSenseForestedLCC</td>
+<td align="left">integer</td>
+<td align="left">vector of LCC classes considered to be forested by fireSense.</td>
+</tr>
+<tr>
+<td align="left">flammableRTM</td>
+<td align="left">RasterLayer</td>
+<td align="left">RTM without ice/rocks/urban/water. Flammable map with 0 and 1.</td>
+</tr>
+<tr>
+<td align="left">LCC</td>
+<td align="left">RasterLayer</td>
+<td align="left">Land cover classification map, derived from national LCC 2005 product.</td>
+</tr>
+<tr>
+<td align="left">missingLCCgroup</td>
+<td align="left">character</td>
+<td align="left">the group in <code>nonForestLCCGroups</code> that describes forested pixels omitted by LandR</td>
+</tr>
+<tr>
+<td align="left">nonflammableLCC</td>
+<td align="left">integer</td>
+<td align="left">vector of LCC classes considered to be non-flammable</td>
+</tr>
+<tr>
+<td align="left">nonForestLCCGroups</td>
+<td align="left">list</td>
+<td align="left">named list of non-forested landcover groups for fireSense</td>
+</tr>
+<tr>
+<td align="left">nontreeClasses</td>
+<td align="left">integer</td>
+<td align="left">vector of LCC classes considered to be non-forested/treed.</td>
+</tr>
+<tr>
+<td align="left">nonTreePixels</td>
+<td align="left">integer</td>
+<td align="left">pixel indices indicating non-treed pixels</td>
+</tr>
+<tr>
+<td align="left">rasterToMatch</td>
+<td align="left">RasterLayer</td>
+<td align="left">Raster to match, based on study area.</td>
+</tr>
+<tr>
+<td align="left">rasterToMatchLarge</td>
+<td align="left">RasterLayer</td>
+<td align="left">Raster to match (large) based on <code>studyAreaLarge.</code>
+</td>
+</tr>
+<tr>
+<td align="left">rasterToMatchReporting</td>
+<td align="left">RasterLayer</td>
+<td align="left">Raster to match based on <code>studyAreaReporting.</code>
+</td>
+</tr>
+<tr>
+<td align="left">speciesTable</td>
+<td align="left">data.table</td>
+<td align="left">Species parameter table.</td>
+</tr>
+<tr>
+<td align="left">sppColorVect</td>
+<td align="left">character</td>
+<td align="left">Species colour vector.</td>
+</tr>
+<tr>
+<td align="left">sppEquiv</td>
+<td align="left">data.table</td>
+<td align="left">Species equivalency table.</td>
+</tr>
+<tr>
+<td align="left">sppEquivCol</td>
+<td align="left">character</td>
+<td align="left">name of column to use in <code>sppEquiv</code>.</td>
+</tr>
+<tr>
+<td align="left">standAgeMap</td>
+<td align="left">RasterLayer</td>
+<td align="left">Age (time since disturbance) map, derived from national kNN product.</td>
+</tr>
+<tr>
+<td align="left">standAgeMap2001</td>
+<td align="left">RasterLayer</td>
+<td align="left">raster of time since disurbance for year 2001.</td>
+</tr>
+<tr>
+<td align="left">standAgeMap2011</td>
+<td align="left">RasterLayer</td>
+<td align="left">raster of time since disurbance for year 2011.</td>
+</tr>
+<tr>
+<td align="left">studyArea</td>
+<td align="left">SpatialPolygonsDataFrame</td>
+<td align="left">study area used for simulation (buffered to mitigate edge effects)</td>
+</tr>
+<tr>
+<td align="left">studyAreaLarge</td>
+<td align="left">SpatialPolygonsDataFrame</td>
+<td align="left">study area used for module parameterization (buffered)</td>
+</tr>
+<tr>
+<td align="left">studyAreaPSP</td>
+<td align="left">SpatialPolygonsDataFrame</td>
+<td align="left">this area will be used to subset PSP plots before building the statistical model. Currently PSP datasets with repeat measures exist only for Saskatchewan, Alberta, Boreal British Columbia, and Ontario.</td>
+</tr>
+<tr>
+<td align="left">studyAreaReporting</td>
+<td align="left">SpatialPolygons</td>
+<td align="left">Unbuffered study area used for reporting/post-processing.</td>
+</tr>
+</tbody>
 </table>
 </div>
 </div>
 <div class="section level1">
 <h1 id="links-to-other-modules">Links to other modules<a class="anchor" aria-label="anchor" href="#links-to-other-modules"></a>
 </h1>
-<p>Describe any anticipated linkages to other modules.</p>
+<p>Part of the Mountain Pine Beetle Red Top Growth Model, which evaluates short-run potential for MPB establishment, eruption, and spread.</p>
+<ul>
+<li><code>mpbMassAttacksData</code></li>
+<li><code>mpbClimateData</code></li>
+<li><code>mpbPine</code></li>
+<li><code>mpbRedTopSpread</code></li>
+</ul>
+<p>Future linkages include the <code>LandR</code> Biomass suite of modules to simulate/forecast forest vegetation dynamics, and the <code>fireSense</code> wildfire simulation model.</p>
 </div>
 
   </div>

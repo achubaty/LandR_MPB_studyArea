@@ -31,7 +31,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">LandR_MPB_studyArea</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.3</span>
       </span>
     </div>
 
@@ -128,10 +128,10 @@ in the documentation.</p>
 <colgroup>
 <col width="9%">
 <col width="5%">
-<col width="6%">
-<col width="1%">
-<col width="1%">
-<col width="71%">
+<col width="5%">
+<col width="2%">
+<col width="2%">
+<col width="70%">
 <col width="4%">
 </colgroup>
 <thead><tr class="header">
@@ -145,6 +145,16 @@ in the documentation.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td align="left">ageDataYear</td>
+<td align="left">integer</td>
+<td align="left">2010</td>
+<td align="left">1985</td>
+<td align="left">2025</td>
+<td align="left">Year of the SCANFI V2 stand age map (1985 to 2025,
+every 5 years).</td>
+<td align="left">TRUE</td>
+</tr>
+<tr class="even">
 <td align="left">bufferDist</td>
 <td align="left">numeric</td>
 <td align="left">20000</td>
@@ -154,7 +164,7 @@ in the documentation.</p>
 creating ‘Large’ versions.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">ecoregions4studyArea</td>
 <td align="left">integer</td>
 <td align="left">112, 120….</td>
@@ -165,7 +175,7 @@ creating ‘Large’ versions.</td>
 <code>studyAreaName</code>.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">studyAreaName</td>
 <td align="left">character</td>
 <td align="left">ABSK_9.2</td>
@@ -176,7 +186,7 @@ study area. May also include the ecoprovince ID in which to run the
 model.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.plotInitialTime</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -186,7 +196,7 @@ model.</td>
 event should occur.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">.plotInterval</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -196,7 +206,7 @@ event should occur.</td>
 events.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.plots</td>
 <td align="left">character</td>
 <td align="left">screen, png</td>
@@ -206,7 +216,7 @@ events.</td>
 events.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">.saveInitialTime</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -216,7 +226,7 @@ events.</td>
 event should occur.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.saveInterval</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -226,7 +236,7 @@ event should occur.</td>
 save events.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">.useCache</td>
 <td align="left">logical</td>
 <td align="left">FALSE</td>
@@ -412,19 +422,9 @@ non-forested/treed.</td>
 </tr>
 <tr class="odd">
 <td align="left">standAgeMap</td>
-<td align="left">RasterLayer</td>
-<td align="left">Age (time since disturbance) map, derived from national
-kNN product.</td>
-</tr>
-<tr class="even">
-<td align="left">standAgeMap2001</td>
-<td align="left">RasterLayer</td>
-<td align="left">raster of time since disurbance for year 2001.</td>
-</tr>
-<tr class="odd">
-<td align="left">standAgeMap2011</td>
-<td align="left">RasterLayer</td>
-<td align="left">raster of time since disurbance for year 2011.</td>
+<td align="left">SpatRaster</td>
+<td align="left">Stand age (SCANFI V2) in <code>ageDataYear</code>, on
+rasterToMatchLarge.</td>
 </tr>
 <tr class="even">
 <td align="left">studyArea</td>

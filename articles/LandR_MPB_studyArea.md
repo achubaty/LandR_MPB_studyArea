@@ -58,17 +58,18 @@ mySimOut <- spades(mySim)
 Provide a summary of user-visible parameters.
 
 
-|paramName            |paramClass |default      |min |max |paramDesc                                                                                                                                                |cacheKey |
-|:--------------------|:----------|:------------|:---|:---|:--------------------------------------------------------------------------------------------------------------------------------------------------------|:--------|
-|bufferDist           |numeric    |20000        |NA  |NA  |Distance (m) to buffer studyArea and rasterToMatch when creating 'Large' versions.                                                                       |TRUE     |
-|ecoregions4studyArea |integer    |112, 120.... |NA  |NA  |National ecoregion ids to include in `studyArea`; should align with ecoprovinces used in `studyAreaName`.                                                |TRUE     |
-|studyAreaName        |character  |ABSK_9.2     |NA  |NA  |Should include 'ABSK' to identify the provinces in the study area. May also include the ecoprovince ID in which to run the model.                        |TRUE     |
-|.plotInitialTime     |numeric    |NA           |NA  |NA  |Describes the simulation time at which the first plot event should occur.                                                                                |TRUE     |
-|.plotInterval        |numeric    |NA           |NA  |NA  |Describes the simulation time interval between plot events.                                                                                              |TRUE     |
-|.plots               |character  |screen, png  |NA  |NA  |Describes the simulation time interval between plot events.                                                                                              |TRUE     |
-|.saveInitialTime     |numeric    |NA           |NA  |NA  |Describes the simulation time at which the first save event should occur.                                                                                |TRUE     |
-|.saveInterval        |numeric    |NA           |NA  |NA  |This describes the simulation time interval between save events.                                                                                         |TRUE     |
-|.useCache            |logical    |FALSE        |NA  |NA  |Should this entire module be run with caching activated? This is generally intended for data-type modules, where stochasticity and time are not relevant |TRUE     |
+|paramName            |paramClass |default      |min  |max  |paramDesc                                                                                                                                                |cacheKey |
+|:--------------------|:----------|:------------|:----|:----|:--------------------------------------------------------------------------------------------------------------------------------------------------------|:--------|
+|ageDataYear          |integer    |2010         |1985 |2025 |Year of the SCANFI V2 stand age map (1985 to 2025, every 5 years).                                                                                       |TRUE     |
+|bufferDist           |numeric    |20000        |NA   |NA   |Distance (m) to buffer studyArea and rasterToMatch when creating 'Large' versions.                                                                       |TRUE     |
+|ecoregions4studyArea |integer    |112, 120.... |NA   |NA   |National ecoregion ids to include in `studyArea`; should align with ecoprovinces used in `studyAreaName`.                                                |TRUE     |
+|studyAreaName        |character  |ABSK_9.2     |NA   |NA   |Should include 'ABSK' to identify the provinces in the study area. May also include the ecoprovince ID in which to run the model.                        |TRUE     |
+|.plotInitialTime     |numeric    |NA           |NA   |NA   |Describes the simulation time at which the first plot event should occur.                                                                                |TRUE     |
+|.plotInterval        |numeric    |NA           |NA   |NA   |Describes the simulation time interval between plot events.                                                                                              |TRUE     |
+|.plots               |character  |screen, png  |NA   |NA   |Describes the simulation time interval between plot events.                                                                                              |TRUE     |
+|.saveInitialTime     |numeric    |NA           |NA   |NA   |Describes the simulation time at which the first save event should occur.                                                                                |TRUE     |
+|.saveInterval        |numeric    |NA           |NA   |NA   |This describes the simulation time interval between save events.                                                                                         |TRUE     |
+|.useCache            |logical    |FALSE        |NA   |NA   |Should this entire module be run with caching activated? This is generally intended for data-type modules, where stochasticity and time are not relevant |TRUE     |
 
 # Events
 
@@ -119,9 +120,7 @@ Description of the module outputs.
 |sppColorVect           |character                |Species colour vector.                                                                                                                                                                                    |
 |sppEquiv               |data.table               |Species equivalency table.                                                                                                                                                                                |
 |sppEquivCol            |character                |name of column to use in `sppEquiv`.                                                                                                                                                                      |
-|standAgeMap            |RasterLayer              |Age (time since disturbance) map, derived from national kNN product.                                                                                                                                      |
-|standAgeMap2001        |RasterLayer              |raster of time since disurbance for year 2001.                                                                                                                                                            |
-|standAgeMap2011        |RasterLayer              |raster of time since disurbance for year 2011.                                                                                                                                                            |
+|standAgeMap            |SpatRaster               |Stand age (SCANFI V2) in `ageDataYear`, on rasterToMatchLarge.                                                                                                                                            |
 |studyArea              |SpatialPolygonsDataFrame |study area used for simulation (buffered to mitigate edge effects)                                                                                                                                        |
 |studyAreaLarge         |SpatialPolygonsDataFrame |study area used for module parameterization (buffered)                                                                                                                                                    |
 |studyAreaPSP           |SpatialPolygonsDataFrame |this area will be used to subset PSP plots before building the statistical model. Currently PSP datasets with repeat measures exist only for Saskatchewan, Alberta, Boreal British Columbia, and Ontario. |
