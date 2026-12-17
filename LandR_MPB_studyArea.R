@@ -1,26 +1,36 @@
 defineModule(sim, list(
   name = "LandR_MPB_studyArea",
-  description = paste("Prepares 2 sets of objects needed for MPB + LandR-fireSense simulations in western, Canada:",
+  description = paste("Prepares 2 sets of objects needed for MPB + LandR-fireSense simulations in western Canada:",
                       "1. study areas and corresponding rasterToMatch (as well as large versions);",
                       "2. species equivalencies tables and the sppEquiv column;",
                       "Each is customized to the study area parameter passed as studyAreaName."),
   keywords = "",
   authors = c(
-    person(c("Alex", "M"), "Chubaty", email = "achubaty@for-cast.ca", role = c("aut", "cre"))
+    person(c("Alex", "M"), "Chubaty", email = "achubaty@for-cast.ca", role = c("aut", "cre")),
+    person("Ian", "Eddy", email = "ian.eddy@nrcan-rncan.gc.ca", role = "ctb")
   ),
   childModules = character(0),
-  version = list(LandR_MPB_studyArea = "0.0.1"),
+  version = list(LandR_MPB_studyArea = "0.0.3"),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   citation = list("citation.bib"),
   documentation = deparse(list("README.md", "LandR_MPB_studyArea.Rmd")), ## same file
-  reqdPkgs = list("ggplot2", "ggspatial", "raster", "sf", "sp",
+  reqdPkgs = list("archive", "geodata", "ggplot2", "ggspatial", "httr", "raster", "sf", "sp",
                   "PredictiveEcology/mpbutils (>= 0.1.2)",
                   "PredictiveEcology/reproducible@development (>= 1.2.8.9033)",
-                  "PredictiveEcology/fireSenseUtils@development (>= 0.0.4.9014)",
-                  "PredictiveEcology/LandR@development"),
+                  "PredictiveEcology/LandR@development (>= 1.1.0.9020)",
+                  "PredictiveEcology/forestInputs@development"),
   parameters = rbind(
-    defineParameter(".plotInitialTime", "numeric", start(sim), NA, NA,
+    defineParameter("ageDataYear", "integer", 2010L, 1985L, 2025L,
+                    "Year of the SCANFI V2 stand age map (1985 to 2025, every 5 years)."),
+    defineParameter("bufferDist", "numeric", 20000, NA, NA,
+                    "Distance (m) to buffer studyArea and rasterToMatch when creating 'Large' versions."),
+    defineParameter("ecoregions4studyArea", "integer", c(112, 120, 122, 124, 126), NA, NA,
+                    "National ecoregion ids to include in `studyArea`; should align with ecoprovinces used in `studyAreaName`."),
+    defineParameter("studyAreaName", "character", "ABSK_9.2", NA, NA,
+                    paste("Should include 'ABSK' to identify the provinces in the study area.",
+                          "May also include the ecoprovince ID in which to run the model.")),
+    defineParameter(".plotInitialTime", "numeric", NA, NA, NA,
                     "Describes the simulation time at which the first plot event should occur."),
     defineParameter(".plotInterval", "numeric", NA, NA, NA,
                     "Describes the simulation time interval between plot events."),
@@ -33,33 +43,45 @@ defineModule(sim, list(
     defineParameter(".useCache", "logical", FALSE, NA, NA,
                     paste("Should this entire module be run with caching activated?",
                           "This is generally intended for data-type modules, where stochasticity",
-                          "and time are not relevant")),
-    defineParameter("bufferDist", "numeric", 20000, NA, NA,
-                    "Distance (m) to buffer studyArea and rasterToMatch when creating 'Large' versions."),
-    defineParameter("ecoregions4studyArea", "integer", c(112, 120, 122, 124, 126), NA, NA,
-                    "National ecoregions in AB/SK to include in studyArea.")
+                          "and time are not relevant"))
   ),
   inputObjects = bindrows(
-    #expectsInput(objectName = "targetCRS", objectClass = "character", desc = "", sourceURL = NA)
+    expectsInput("rasterToMatch", "SpatRaster",
+                 desc = paste("Optional. If supplied, sets the study area (its extent), crs, resolution and",
+                              "alignment. Declared so that a cached init is not reused for a different one."),
+                 sourceURL = NA),
+    expectsInput("studyAreaLRG", "SpatVector",
+                 desc = "Optional. The study area when useKevan is NULL and no rasterToMatch is supplied.",
+                 sourceURL = NA),
+    expectsInput("targetCRS", "character", desc = "Geospatial projection to use.", sourceURL = NA)
   ),
   outputObjects = bindrows(
-    createsOutput("absk", "sf", "Alberta and Saskatchewan proviwcial boundaries"),
-    createsOutput("rasterToMatch", "RasterLayer", "template raster"),
-    createsOutput("rasterToMatchLarge", "RasterLayer", "template raster for larger area"),
-    createsOutput("rasterToMatchReporting", "RasterLayer", "template raster for reporting area"),
-    createsOutput("sppColorVect", "character", "species colours for plotting"),
-    createsOutput("sppEquiv", "data.table", "table of LandR species names equivalencies"),
-    createsOutput("sppEquivCol", "character", "name of column to use in sppEquiv"),
-    createsOutput("studyAreaPSP", "SpatialPolygonsDataFrame",
-                  paste("this area will be used to subset PSP plots before building the statistical model.",
-                               "Currently PSP datasets with repeat measures exist only for Saskatchewan,",
-                               "Alberta, and Boreal British Columbia")),
+    createsOutput("absk", "sf", "Alberta and Saskatchewan provincial boundaries"),
+    createsOutput("fireSenseForestedLCC", "integer", desc = "vector of LCC classes considered to be forested by fireSense."),
+    createsOutput("flammableRTM", "RasterLayer", desc = "RTM without ice/rocks/urban/water. Flammable map with 0 and 1."),
+    createsOutput("LCC", "RasterLayer", desc = "Land cover classification map, derived from national LCC 2005 product."),
+    createsOutput("missingLCCgroup", "character", "the group in `nonForestLCCGroups` that describes forested pixels omitted by LandR"),
+    createsOutput("nonflammableLCC", "integer", desc = "vector of LCC classes considered to be non-flammable"),
+    createsOutput("nonForestLCCGroups", "list",desc = "named list of non-forested landcover groups for fireSense"),
+    createsOutput("nontreeClasses", "integer", desc = "vector of LCC classes considered to be non-forested/treed."), ## TODO what is this used for?
+    createsOutput("nonTreePixels", "integer", desc = "pixel indices indicating non-treed pixels"), ## TODO: what is this used for?
+    createsOutput("rasterToMatch", "RasterLayer", desc = "Raster to match, based on study area."),
+    createsOutput("rasterToMatchLarge", "RasterLayer", desc = "Raster to match (large) based on `studyAreaLarge.`"),
+    createsOutput("rasterToMatchReporting", "RasterLayer", desc = "Raster to match based on `studyAreaReporting.`"),
+    createsOutput("speciesTable", "data.table", desc = "Species parameter table."),
+    createsOutput("sppColorVect", "character", desc = "Species colour vector."),
+    createsOutput("sppEquiv", "data.table", desc = "Species equivalency table."),
+    createsOutput("sppEquivCol", "character", desc = "name of column to use in `sppEquiv`."),
+    createsOutput("standAgeMap", "SpatRaster", desc = "Stand age (SCANFI V2) in `ageDataYear`, on rasterToMatchLarge."),
     createsOutput("studyArea", "SpatialPolygonsDataFrame",
                   "study area used for simulation (buffered to mitigate edge effects)"),
     createsOutput("studyAreaLarge", "SpatialPolygonsDataFrame",
                   "study area used for module parameterization (buffered)"),
-    createsOutput("studyAreaReporting", "SpatialPolygonsDataFrame",
-                  "study area used for reporting/post-processing")
+    createsOutput("studyAreaPSP", "SpatialPolygonsDataFrame",
+                  paste("this area will be used to subset PSP plots before building the statistical model.",
+                        "Currently PSP datasets with repeat measures exist only for Saskatchewan,",
+                        "Alberta, Boreal British Columbia, and Ontario.")),
+    createsOutput("studyAreaReporting", "SpatialPolygons", desc = "Unbuffered study area used for reporting/post-processing.")
   )
 ))
 
@@ -70,9 +92,42 @@ doEvent.LandR_MPB_studyArea = function(sim, eventTime, eventType) {
   switch(
     eventType,
     init = {
-      sim <- InitStudyArea(sim)
-      sim <- InitRTM(sim)
-      sim <- InitSpecies(sim)
+      # do stuff for this event
+      fullStudyAreaName <- P(sim)$studyAreaName
+
+      chunks <- strsplit(fullStudyAreaName, "_")[[1]]
+      mod$ecoprov <- chunks[which(!is.na(suppressWarnings(as.integer(chunks))))] ## keep as character
+      mod$ecoprov <- if (length(mod$ecoprov) > 0) mod$ecoprov else NULL
+
+      # There are some cases that Cache misses, then the prepInputs fail if the
+      #   function was already run -- overwrite = TRUE is fine in all cases. (code stops otherwise)
+      opts <- options(reproducible.overwrite = TRUE)
+      on.exit(options(opts), add = TRUE)
+      sim <- InitStudyAreaRTM(sim)
+      sim <- InitSpecies(sim) ## needs studyArea defined to identify species to use
+      sim <- InitStudyAreaLCC(sim)
+      sim <- InitAge(sim)
+
+      ## check that rasters all match
+      terra::compareGeom(sim$rasterToMatchLarge, sim$LCC, sim$standAgeMap)
+
+      # schedule future event(s)
+      sim <- scheduleEvent(sim, P(sim)$.plotInitialTime, "LandR_MPB_studyArea", "plot", .last())
+    },
+    plot = {
+      # ! ----- EDIT BELOW ----- ! #
+      # do stuff for this event
+      ABSK <- as_Spatial(sim$absk)
+      Plot(ABSK, col = "Greens")
+      Plot(sim$studyArea, addTo = "ABSK", col = "Accent")
+
+      Plot(sim$rasterToMatch)
+      Plot(sim$rasterToMatchLarge)
+
+      Plot(sim$standAgeMap)
+
+      Plot(sim$LCC)
+      # ! ----- STOP EDITING ----- ! #
     },
     warning(paste("Undefined event type: \'", current(sim)[1, "eventType", with = FALSE],
                   "\' in module \'", current(sim)[1, "moduleName", with = FALSE], "\'", sep = ""))
@@ -80,34 +135,52 @@ doEvent.LandR_MPB_studyArea = function(sim, eventTime, eventType) {
   return(invisible(sim))
 }
 
-## event functions
-#   - keep event functions short and clean, modularize by calling subroutines from section below.
-
-### template initialization
-InitStudyArea <- function(sim) {
-  cacheTags <- c(currentModule(sim), "function:.inputObjects")
+InitSpecies <- function(sim) {
+  # # ! ----- EDIT BELOW ----- ! #
+  cacheTags <- c(P(sim)$studyAreaName, currentModule(sim))
   dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
+  message(currentModule(sim), ": using dataPath\n '", dPath, "'.")
 
-  targetCRS <- paste("+proj=lcc +lat_1=49 +lat_2=77 +lat_0=0 +lon_0=-95",
-                     "+x_0=0 +y_0=0 +units=m +no_defs +ellps=GRS80 +towgs84=0,0,0")
+  ## SPECIES STUFF
+  spp <- Cache(LandR::speciesInStudyArea, sim$studyArea)
+  spp2use <- grep("_Spp", spp$speciesList, invert = TRUE, value = TRUE) ## omit generic '*_Spp'
+  spp2use <- grep("Lari_Lya", spp2use, invert = TRUE, value = TRUE) ## omit Lari_lya: no trait values; only 2 pixels
+  spp2use <- sort(spp2use)
 
-  # The following is sloppy -- needs this first preProcess to getData
-  #   second prepInputs will fail if the getData didn't already run, because of ...
-  tmp_res <- Cache(preProcess,
-                   "GADM",
-                   country = "CAN", level = 1, path = dPath,
-                   dlFun = "raster::getData",
-                   targetFile = "gadm36_CAN_1_sp.rds") ## TODO: this will change as GADM data update
+  sim$sppEquiv <- LandR::sppEquivalencies_CA[KNN %in% spp2use]
+  sim$sppEquivCol <- "LandR"
+  sim$sppColorVect <- sppColors(sim$sppEquiv, sim$sppEquivCol, newVals = "Mixed", palette = "Paired")
 
-  sim$absk <- Cache(prepInputs,
-                    "GADM",
-                    fun = quote(loadABSK(targetFilePath, targetCRS)),
-                    dlFun = "raster::getData", targetCRS = targetCRS,
-                    loadABSK = loadABSK,
-                    country = "CAN", level = 1, path = dPath,
-                    targetFile = "gadm36_CAN_1_sp.rds", ## TODO: this will change as GADM data update
-                    cacheRepo = cachePath(sim),
-                    destinationPath = dPath)
+  sim$speciesTable <- getSpeciesTable(dPath = dPath) ## uses default URL
+
+  # ! ----- STOP EDITING ----- ! #
+  return(invisible(sim))
+}
+
+InitStudyAreaRTM <- function(sim) {
+  # # ! ----- EDIT BELOW ----- ! #
+  cacheTags <- c(P(sim)$runName, currentModule(sim))
+  dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
+  message(currentModule(sim), ": using dataPath\n '", dPath, "'.")
+
+  provs <- c("Alberta", "Saskatchewan")
+  ## provincial boundaries
+  sim$absk <- try(geodata::gadm(country = "CAN", level = 1, path = dPath) |>
+    sf::st_as_sf() |>
+    subset(x = _, NAME_1 %in% provs) |>
+    sf::st_transform(sim$targetCRS))
+  if (is(sim$absk, "try-error") || is.null(sim$absk)) {
+    # -- this has a stashed version on Google Drive if gadm server is down
+    if (!requireNamespace("SpaDES.project"))  {
+      repo <- c("predictiveecology.r-universe.dev", getOption("repos"))
+      install.packages(p, repos = repo)
+      stop("The geodata server is down; please ",
+           "install.packages('SpaDES.project', repos = c(\"predictiveecology.r-universe.dev\", getOption(\"repos\")))")
+    }
+    sim$absk <- SpaDES.project::setupStudyArea(list(country = "CAN", NAME_1 = "Alberta|Saskatchewan", level = 1,
+                                    to = sim$targetCRS), paths = paths(sim))
+
+  }
 
   slaveLake <- prepInputs(url = "https://static.ags.aer.ca/files/document/DIG/DIG_2008_0793.zip",
                           archive = "DIG_2008_0793.zip",
@@ -116,116 +189,202 @@ InitStudyArea <- function(sim) {
                           fun = "sf::st_read",
                           destinationPath = dPath)
 
+  ## ECOPROVINCES
+  ecoprov <- prepInputs(
+    url = "https://sis.agr.gc.ca/cansis/nsdb/ecostrat/province/ecoprovince_shp.zip",
+    targetFile = "ecoprovinces.shp",
+    alsoExtract = "similar",
+    fun = "sf::st_read",
+    destinationPath = dPath
+  ) |>
+    subset(x = _, ECOPROVINC %in% mod$ecoprov) |>
+    st_transform(crs = sim$targetCRS)
+
+  ## ECOZONES
+  ez <- c("Boreal PLain", "Boreal Shield") ## NOTE: typo is in original shapefile
+
+  ecozones <- prepInputs(
+    url = "https://sis.agr.gc.ca/cansis/nsdb/ecostrat/zone/ecozone_shp.zip",
+    targetFile = "ecozones.shp",
+    alsoExtract = "similar",
+    fun = "sf::st_read",
+    destinationPath = dPath
+  ) |>
+    st_transform(crs = sim$targetCRS)
+  ecozones[["ZONE_NAME"]] <- toupper(ecozones[["ZONE_NAME"]])
+  ecozone <- ecozones[ecozones$ZONE_NAME %in% ez, ]
+  rm(ecozones)
+
+
+  ## STUDY AREAS
+
   ## study area ecoregions:
   ##   Wabasca Lowlands (112)
   ##   Mid-Boreal Uplands (122, 124, 126)
   ##   Western Alberta Uplands (120)
+  sim$absk <- sf::st_as_sf(sim$absk)
   studyAreaReporting <- mpbStudyArea(ecoregions = P(sim)$ecoregions4studyArea,
-                                     targetCRS = targetCRS,
+                                     targetCRS = sim$targetCRS,
                                      cPath = cachePath(sim),
-                                     dPath = dPath) %>%
-    st_intersection(., sim$absk) %>%
-    st_union(.)
+                                     dPath = dPath) |>
+    st_as_sf() |>
+    st_intersection(sim$absk) |>
+    st_union()
   studyArea <- st_buffer(studyAreaReporting, P(sim)$bufferDist)
 
-  ## Turn this on or off with P(sim)$.plots
-  figPath <- checkPath(file.path(outputPath(sim), "figures"), create = TRUE)
+  ## a rasterToMatch supplied by the user sets the study area, crs, resolution and alignment
+  rtmSupplied <- sim$rasterToMatch
+  if (!is.null(rtmSupplied)) {
+    sim$studyArea <- sf::st_as_sf(terra::as.polygons(terra::ext(rtmSupplied), crs = terra::crs(rtmSupplied)))
+    sim$studyAreaReporting <- sim$studyArea
+  } else if (is.null(Par$useKevan)) {
+    sim$studyArea <- postProcess(sim$studyAreaLRG, projectTo = sim$absk)
+    sim$studyAreaReporting <- sim$studyArea
+  } else {
+    sim$studyAreaReporting <- studyAreaReporting
+    sim$studyArea <- studyArea ## TODO: st_convex_hull() ?
+
+  }
+
+  ## NOTE: studyArea and studyAreaLarge are the same [buffered] area
+  ## convert to spdf for use with other modules
+
+  sim$studyAreaLarge <- sim$studyArea
+  sim$studyAreaPSP <- ecozone
+
+  ## TODO: move to plot event and update the other plots there to use `Plots()`
+  # figPath <- checkPath(file.path(outputPath(sim), "figures"), create = TRUE)
   Plots(
     data = sim$absk, cols = cols, studyArea = studyAreaReporting, lake = slaveLake,
     .plotInitialTime = time(sim),
     fn = ggplotStudyAreaFn,
     types = P(sim)$.plots,
-    filename = file.path(figPath, "mpb_studyArea"),
+    filename = file.path(figurePath(sim), "mpb_studyArea"),
     ggsaveArgs = list(width = 7, height = 7)
   )
 
-  ## NOTE: studyArea and studyAreaLarge are the same [buffered] area
-  ## convert to spdf for use with other modules
-  sim$studyAreaReporting <- as_Spatial(studyAreaReporting)
-  sim$studyArea <- as_Spatial(studyArea) ## TODO: st_convex_hull() ?
-  sim$studyAreaLarge <- sim$studyArea
-
-  ecozones2use <- c("Boreal PLain", "Boreal Shield")
-
-  ecozones_absk <- Cache(prepInputs,
-                         targetFile = "ecozones.shp",
-                         archive = asPath("ecozone_shp.zip"),
-                         url = "https://sis.agr.gc.ca/cansis/nsdb/ecostrat/zone/ecozone_shp.zip",
-                         alsoExtract = "similar",
-                         destinationPath = dPath,
-                         filename2 = NULL,
-                         studyArea = sim$absk,
-                         overwrite = TRUE,
-                         useSAcrs = TRUE,
-                         fun = "sf::st_read",
-                         userTags = c("prepInputsEcozones", currentModule(sim), cacheTags))
-  ecozones_absk <- ecozones_absk[ecozones_absk$ZONE_NAME %in% ecozones2use, ] ## remove boundary artifacts
-
-  ecozones_SA <- Cache(prepInputs,
-                       targetFile = "ecozones.shp",
-                       archive = asPath("ecozone_shp.zip"),
-                       url = "https://sis.agr.gc.ca/cansis/nsdb/ecostrat/zone/ecozone_shp.zip",
-                       alsoExtract = "similar",
-                       destinationPath = dPath,
-                       filename2 = NULL,
-                       studyArea = sim$studyAreaReporting,
-                       overwrite = TRUE,
-                       useSAcrs = TRUE,
-                       fun = "sf::st_read",
-                       userTags = c("prepInputsEcozones", currentModule(sim), cacheTags))
-  ecozones_SA <- ecozones_SA[ecozones_SA$ZONE_NAME %in% ecozones2use, ] ## remove boundary artifacts
-
-  ## use ecozone boundaries within WBI study area for parameterizing PSP for current study area
-  sim$studyAreaPSP <- ecozones_absk[ecozones_absk$ZONE_NAME %in% ecozones_SA$ZONE_NAME, ] %>%
-    as_Spatial()
-
-  return(invisible(sim))
-}
-
-InitRTM <- function(sim) {
-  cacheTags <- c(currentModule(sim), "function:.inputObjects")
-  dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
-
+  ## RASTERS TO MATCH
   sim$rasterToMatch <- Cache(LandR::prepInputsLCC,
                              year = 2005,
                              studyArea = sim$studyArea,
+                             rasterToMatch = rtmSupplied,
                              destinationPath = dPath,
-                             useCache = P(sim)$.useCache,
-                             overwrite = TRUE,
-                             filename2 = paste0(P(sim)$studyAreaName, "_rtm.tif"))
-  sim$rasterToMatchLarge <- sim$rasterToMatch
-  sim$rasterToMatchReporting <- Cache(maskInputs, sim$rasterToMatch, sim$studyAreaReporting)
+                             useCache = any(nzchar(P(sim)$.useCache)),
+                             writeTo = NULL)
 
+  sim$rasterToMatchLarge <- Cache(LandR::prepInputsLCC,
+                                  year = 2005,
+                                  studyArea = sim$studyAreaLarge,
+                                  rasterToMatch = rtmSupplied,
+                                  destinationPath = dPath,
+                                  useCache = any(nzchar(P(sim)$.useCache)),
+                                  writeTo = NULL)
+
+  sim$rasterToMatchReporting <- Cache(LandR::prepInputsLCC,
+                                      year = 2005,
+                                      studyArea = sim$studyAreaReporting,
+                                      rasterToMatch = rtmSupplied,
+                                      destinationPath = dPath,
+                                      useCache = any(nzchar(P(sim)$.useCache)),
+                                      writeTo = NULL)
+
+  writeRaster(sim$rasterToMatch, file.path(dPath, paste0(P(sim)$studyAreaName, "_rtm.tif")),
+              datatype = "INT1U", overwrite = TRUE)
+  writeRaster(sim$rasterToMatchLarge,  file.path(dPath, paste0(P(sim)$studyAreaName, "_rtml.tif")),
+              datatype = "INT1U", overwrite = TRUE)
+  writeRaster(sim$rasterToMatchReporting,  file.path(dPath, paste0(P(sim)$studyAreaName, "_rtmr.tif")),
+              datatype = "INT1U", overwrite = TRUE)
+
+  # ! ----- STOP EDITING ----- ! #
   return(invisible(sim))
 }
 
-InitSpecies <- function(sim) {
-  cacheTags <- c(currentModule(sim), "function:.inputObjects")
+InitStudyAreaLCC <- function(sim) {
+  cacheTags <- c(P(sim)$runName, currentModule(sim))
   dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
+  message(currentModule(sim), ": using dataPath\n '", dPath, "'.")
 
-  spp <- Cache(LandR::speciesInStudyArea, sim$studyArea)
+  # ! ----- EDIT BELOW ----- ! #
 
-  ## omit generic '*_Spp'
-  spp2use <- grep("_Spp", spp$speciesList, invert = TRUE, value = TRUE)
+  allClasses <- 1:39
 
-  ## omit Lari_lya: no trait values & only occurs in 2 pixels within study area
-  spp2use <- grep("Lari_Lya", spp2use, invert = TRUE, value = TRUE)
+  ## LANDCOVER MAPS (LCC2005)
+  LCC2005 <- prepInputsLCC(year = 2005, studyArea = sim$studyAreaLarge, rasterToMatch = sim$rasterToMatchLarge,
+                           destinationPath = dPath)
 
-  spp2use <- sort(spp2use)
-  sim$sppEquiv <- LandR::sppEquivalencies_CA[KNN %in% spp2use]
-  sim$sppEquivCol <- "LandR"
-  sim$sppColorVect <- LandR::sppColors(sppEquiv = sim$sppEquiv, sppEquivCol = sim$sppEquivCol,
-                                       palette = "Paired", newVals = "Mixed")
+  uniqueLCCclasses <- na.omit(unique(LCC2005[]))
 
+  treeClassesLCC <- c(1:15, 20, 32, 34:35)
+  nontreeClassesLCC <- (1:39)[!(1:39 %in% treeClassesLCC)]
+
+  sim$LCC <- LCC2005
+
+  treePixelsLCC <- which(sim$LCC[] %in% treeClassesLCC) ## c(1:15, 20, 32, 34:35)
+  nonTreePixels <- which(sim$LCC[] %in% nontreeClassesLCC)
+
+  fireSenseForestedLCC <- LandRforestedLCC <- treeClassesLCC
+  sim$nonForestClasses <- nontreeClassesLCC
+
+  nonflammableLCC  <- c(0, 25, 30, 33, 36:39)
+  nonForestLCCGroups <- list(
+    nonForest_highFlam = c(16:19, 22),
+    nonForest_lowFlam = c(21, 23:24, 26:29, 31)
+  )
+  sim$missingLCCGroup <- "nonForest_highFlam"
+
+  sim$LCC <- setValues(sim$LCC, asInteger(values(sim$LCC)))
+  sim$LandRforestedLCC <- LandRforestedLCC
+  sim$fireSenseForestedLCC <- fireSenseForestedLCC
+  sim$nonForestLCCGroups <- nonForestLCCGroups
+  sim$nonflammableLCC <- nonflammableLCC
+
+  sim$nonTreePixels <- nonTreePixels
+  sim$treeClasses <- sim$LandRforestedLCC
+  sim$nontreeClasses <- nontreeClassesLCC
+  sim$flammableRTM <- defineFlammable(crop(sim$LCC, sim$rasterToMatch),
+                                      nonFlammClasses = sim$nonflammableLCC,
+                                      mask = sim$rasterToMatch)
+
+  # check that all LCC classes accounted for in forest, nonForest, and non flamm classes for fS
+  fS_classes <- sort(unique(c(sim$fireSenseForestedLCC, unlist(sim$nonForestLCCGroups), sim$nonflammableLCC)))
+  if (!all(allClasses %in% fS_classes)) {
+    stop("Some LCCs not accounted for:\n",
+         "Expected: ", allClasses, "\n",
+         "Assigned to fireSense classes: ", fS_classes)
+  }
+
+  # ! ----- STOP EDITING ----- ! #
+  return(invisible(sim))
+}
+
+InitAge <- function(sim) {
+  dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
+  ## SCANFI V2 stand age for P(sim)$ageDataYear, with NFDB fires up to that year (forestInputs)
+  standAgeMap <- Cache(
+    forestInputs::prepInputsStandAgeMap,
+    rasterToMatch = sim$rasterToMatchLarge,
+    dataSource = "SCANFI",
+    dataYear = P(sim)$ageDataYear,
+    destinationPath = dPath,
+    userTags = c("stable", currentModule(sim), P(sim)$studyAreaName)
+  )
+  sim$standAgeMap <- setValues(standAgeMap, asInteger(values(standAgeMap)))
+  attr(sim$standAgeMap, "imputedPixID") <- attr(standAgeMap, "imputedPixID")
+
+  # ! ----- STOP EDITING ----- ! #
   return(invisible(sim))
 }
 
 .inputObjects <- function(sim) {
-  # cacheTags <- c(currentModule(sim), "function:.inputObjects")
-  # dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
-  # message(currentModule(sim), ": using dataPath '", dPath, "'.")
+  cacheTags <- c(currentModule(sim), "function:.inputObjects")
+  dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
+  message(currentModule(sim), ": using dataPath '", dPath, "'.")
 
   # ! ----- EDIT BELOW ----- ! #
+  if (!suppliedElsewhere(targetCRS)) {
+    sim$targetCRS <- paste("+proj=lcc +lat_1=49 +lat_2=77 +lat_0=0 +lon_0=-95",
+                           "+x_0=0 +y_0=0 +units=m +no_defs +ellps=GRS80 +towgs84=0,0,0")
+  }
 
   # ! ----- STOP EDITING ----- ! #
   return(invisible(sim))
@@ -244,9 +403,3 @@ ggplotStudyAreaFn <- function(poly, cols, studyArea, lake) {
     ggtitle("MPB study area")
 }
 
-loadABSK <- function(x, targetCRS) {
-  x <- base::readRDS(x)
-  x <- x[x$NAME_1 %in% c("Alberta", "Saskatchewan"), ]
-  x <- st_as_sf(x)
-  x <- st_transform(x, targetCRS) ## keep as sf for plotting
-}
